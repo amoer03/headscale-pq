@@ -23,8 +23,6 @@ in
     bob = peer;
   };
   testScript = ''
-    import json
-
     def metrics(node):
         values = {}
         for line in node.succeed("tailscale debug metrics").splitlines():
