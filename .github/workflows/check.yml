@@ -1,0 +1,27 @@
+name: Build and verify hybrid handshakes
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: NixOS/nix-installer-action@v1.0.0
+      - name: Require KVM
+        run: test -c /dev/kvm
+      - name: Check formatting
+        run: nix fmt -- --check flake.nix tests/hybrid.nix
+      - name: Build pinned packages
+        run: nix build --no-update-lock-file --no-link -L .#headscale .#tailscale
+      - name: Test direct and DERP hybrid handshakes
+        run: nix flake check --no-update-lock-file -L
